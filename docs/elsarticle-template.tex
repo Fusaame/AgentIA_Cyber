@@ -1,0 +1,284 @@
+% \documentclass[review]{elsarticle}
+\documentclass[5p]{elsarticle}
+
+\usepackage{lineno,hyperref}
+\modulolinenumbers[5]
+
+\usepackage{color}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\newcommand{\twolines}[2]{\ensuremath{\begin{array}{c}#1\\[3pt]#2\end{array}}}
+\usepackage{multirow} 
+\usepackage{hhline}
+\usepackage{array}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+
+\usepackage{threeparttable}
+
+\usepackage{tablefootnote}
+% \usepackage{rotating}
+\usepackage{comment}
+
+\usepackage{caption}
+\usepackage{subcaption}
+
+
+\journal{Journal of \LaTeX\ Templates}
+\usepackage[utf8]{inputenc}
+\usepackage{amssymb}
+
+
+\usepackage{tikz}
+\usetikzlibrary{tikzmark}
+\usetikzlibrary{fit}
+\tikzset{mycircled/.style={circle,draw,inner sep=0.1em,line width=0.04em}}
+
+\usepackage{dblfloatfix}
+
+% ---------- Macros ----------
+% Niveau de confidentialité (souligné, comme dans l'article)
+\newcommand{\lv}[1]{\underline{#1}}
+\newcommand{\Eef}{\lv{E_{ef}}}
+\newcommand{\Etype}{E_{type}}
+\newcommand{\fixed}{\mathit{fixed}}
+\newcommand{\maxi}{\mathit{max}}
+\newcommand{\AnyType}{\mathit{AnyType}}
+\newcommand{\Read}{\mathit{Read}}
+\newcommand{\Transit}{\mathit{Transit}}
+\newcommand{\ActionCiph}{\mathit{ActionCiph}}
+\newcommand{\ciphered}{\mathit{ciphered}}
+\newcommand{\Ftype}{F_{type}}
+\newcommand{\Ec}{E_c}
+% Règle d'inférence : \infrule{prémisse}{conclusion}{nom}
+\newcommand{\infrule}[3]{%
+  \[\dfrac{\displaystyle #1}{\displaystyle #2}\quad(\mathrm{#3})\]}
+  
+%%%%%%%%%%%%%%%%%%%%%%%
+%% Elsevier bibliography styles
+%%%%%%%%%%%%%%%%%%%%%%%
+%% To change the style, put a % in front of the second line of the current style and
+%% remove the % from the second line of the style you would like to use.
+%%%%%%%%%%%%%%%%%%%%%%%
+
+%% Numbered
+%\bibliographystyle{model1-num-names}
+
+%% Numbered without titles
+%\bibliographystyle{model1a-num-names}
+
+%% Harvard
+%\bibliographystyle{model2-names.bst}\biboptions{authoryear}
+
+%% Vancouver numbered
+%\usepackage{numcompress}\bibliographystyle{model3-num-names}
+
+%% Vancouver name/year
+%\usepackage{numcompress}\bibliographystyle{model4-names}\biboptions{authoryear}
+
+%% APA style
+%\bibliographystyle{model5-names}\biboptions{authoryear}
+
+%% AMA style
+%\usepackage{numcompress}\bibliographystyle{model6-num-names}
+
+%% `Elsevier LaTeX' style
+\bibliographystyle{elsarticle-num}
+%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+\begin{frontmatter}
+
+% \title{Elsevier \LaTeX\ template\tnoteref{mytitlenote}}
+% \tnotetext[mytitlenote]{Fully documented templates are available in the elsarticle package on \href{http://www.ctan.org/tex-archive/macros/latex/contrib/elsarticle}{CTAN}.}
+
+% \title{Applying a System-of-Systems Security Method to Model, Analyze and Predict Attacks in Smart Buildings}
+
+\title{Systems Designs Combined Confidentiality, Integrity and Scheduling Analysis}
+
+%% Group authors per affiliation:
+% \author{Elsevier\fnref{myfootnote}}
+% \address{Radarweg 29, Amsterdam}
+% \fntext[myfootnote]{Since 1880.}
+
+%% or include affiliations in footnotes:
+% \author[mymainaddress,mysecondaryaddress]{Elsevier Inc}
+% \ead[url]{www.elsevier.com}
+
+\author[TheFirstAddress]{aaa \corref{mycorrespondingauthor}}
+\cortext[mycorrespondingauthor]{Corresponding author}
+\ead{aaa@aaa.fr}
+
+\address[TheFirstAddress]{Université aaaa, aaa, France}
+\address[TheSecondAddress]{Université bbbb, bbb, France}
+
+\author[TheSecondAddress]{bbb} \ead{bbb@bbb.fr}
+\author[TheSecondAddress]{ccc} \ead{ccc@bbb.fr}
+
+
+% \begin{abstract}
+% This template helps you to create a properly formatted \LaTeX\ manuscript.
+% \end{abstract}
+
+% \begin{keyword}
+% \texttt{elsarticle.cls}\sep \LaTeX\sep Elsevier \sep template
+% \MSC[2010] 00-01\sep  99-00
+% \end{keyword}
+
+
+\begin{abstract}
+aaa
+\end{abstract}
+
+
+\subsection{Modèle pour l'analyse de confidentialité}
+blablabla\\
+{\bf Niveaux de confidentialit\'e :}
+Soit $C=\{C_1,\dots,C_n,\emptyset\}$ l'ensemble des niveaux de confidentialit\'e.
+$(C,>)$ est un treillis \`a ordre partiel tel que $\forall C_i\neq\emptyset,\ C_i>\emptyset$.
+L'op\'erateur $\oplus$ d\'esigne la borne sup\'erieure de deux niveaux.
+\\
+\\
+{\bf Enclaves :}
+Nous restreignons l'analyse à la politique de protection d'enclave appelée $\maxi$ : toute donn\'ee sortant de l'enclave re\c{c}oit le niveau maximal des informations de l'enclave susceptibles de l'affecter.
+\\
+\\
+Soit $\Ec$ l'ensemble des triplets $(e_i,c_j)\in\{e_1,\dots,e_m\}\times C$,
+o\`u $\{e_1,\dots,e_m\}$ sont des identifiants d'enclaves. Pour une enclave $e$,
+son niveau de protection est not\'e $\lv{e}$.
+\\
+\\
+Pour une enclave $e_i$, $Crypt(e_i)=\mathit{True}$ si $e_i$ offre les services cryptographiques : calcul et vérification de signature, chiffrement et déchiffrement.
+Nous supposons que toute enclave offrant un de ces services les offre tous.
+Cette hypothèse regroupe les capacités $Sign$ et $Ciph$ de~\cite{Bourdelles2025}.
+\\
+\\
+Nous complétons ces capacités d'enclaves à une capacité d'exécution de fonctions du flux de données pour une enclave $e_i$, $F_{e_i}: \{f_{ei}id_1,\dots,f_{ei}id_l\}$\\
+\\
+Nous complétons ces capacités d'enclaves à une capacité d'exécution de contrôle d'accès des données des flux, ainsi que d'effacement de contexte.
+\\
+$ManageAccessAndRelease(e)=\mathit{True}$ : l'enclave $e$ offre un contrôle d'accès exclusif ;
+\\
+$Clean(e)=\mathit{True}$ : l'enclave $e$ offre l'effacement de son contexte, avec signalisation de sa fin.
+\\
+\\
+{\bf Fonctions :}
+\\
+$\;$\\
+$
+\Ftype=\{\textbf{Creation},\ \textbf{in read},\ \textbf{in write},\ $\\
+.$\;\;\;\;\;\;\;\;\;\;\;\;\;\;$$\textbf{in storage},\ \textbf{in transit}\}.
+$\\
+\\
+Une fonction est un quadruplet $(f_{id},E_{cid},f_{type},c\_level)$:
+\[
+F:\{fid_1,\dots,fid_p\}\times\Ec\times\Ftype\times C\; \cup \perp.
+\]
+$C\; \cup \perp$ affectant, soit une valeur déterminée de niveau de confidentialité à la donnée produite (inférieure ou égale à la valeur de confidentialité reçue), soit la une valeur de niveau de confidentialité de la donnée d'entrée ($\perp$). Une fonction de type {\bf Creation} ne peut pas avoir une valeur de c\_level de $\perp$.\\
+\\
+\\
+{\bf Cha\^ines fonctionnelles et syst\`eme :}\\
+Une \emph{cha\^ine fonctionnelle annot\'ee} $sfc$ est un graphe orient\'e dont les n\oe uds sont
+des fonctions de $F$. Ce graphe poss\`ede un unique n\oe ud de type \textbf{Creation}, depuis lequel
+tous les autres n\oe uds sont accessibles.
+Un \emph{syst\`eme} \`a s\'ecuriser est un ensemble
+$S=\{sfc_1,\dots,sfc_n\}$.
+
+
+\subsection{Confidentiality Analysis}
+Les protections en confidentialité, chiffrement ou contrôle d'accès, se font au niveau composant, avec des limitations de mise en oeuvre de mécanismes selon le type d'accès des fonctions à la donnée.
+
+\subsubsection{Protections des données en confidentialité}
+Cette protection se fait par protection des enclaves contre la compromission, par suppression de la confidentialité des informations comme résultat d'un traitement et enfin par protection par chiffrement.  Ces trois cas sont présentés en Figure 6. 
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width= 0.3\textwidth]{Confidentiality_2cases.jpg}
+\caption{Three Confidentiality Data Protections}
+\end{figure}
+\subsubsection{Modeling of Multi-flows Confidentiality Contamination Protection}
+Un besoin de protection des contaminations inter-flux est nécessaire lorsque deux flux de données partagent une même enclave, une même localité de traitements de calculs et de mémoires. La Figure 7 présente 4 situations de gestion d'une possible contamination inter-flux. Dans le cas 7.1 le risque de contamination est acté et la suite des flux doit prendre en compte un flux de niveau de confidentialité de la somme des confidentialité des flux traversant le composant. Les autres cas mettent en oeuvre des mécanismes d'atténuation de la contamination. Le cas 7.2 chiffre le flux dans le cas de non besoin d'accès de la donnée en clair pour éviter le contamination vers les autres flux de données. Les cas 7.3a et 7.3b font un contrôle d'intégrité de la donnée pour vérifier qu'il n'a pas été contaminé par un autre flux. Enfin, le cas 7.4 protège de la contamination inter-flux par contrôle d'accès des flux au composant et nettoyage de contexte.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width= 0.3\textwidth]{Confidentiality_Contamination2.jpg}
+\caption{Confidentiality Contamination and Mitigation Cases}
+\end{figure}
+
+\subsubsection{Confidentiality Analysis Process}
+L'analyse en confidentialité consiste à étudier des conceptions décrites sous le formalisme d'ensemble de chaînes fonctionnelles annotées des informations décrites en section 3. Cette analyse itère sur ces chaînes fonctionelles les règles décrites en Figures 6 et 7, jusqu'à arriver à une situation stable. S'il n'y a pas de situation pour laquelle un flux d'un niveau de confidentialité à protéger ne traverse pas un composant dont le niveau de protection à l'accés n'est pas suffisant, la conception intiale proposée ne satisfait une exigence de sécurité pour un flux de la spécification initiale.
+\\
+\\
+Les exemples présentés en Figure 6 et 7 supposent un seul traitement par enclave, alors qu'il peut y en avoir plusieurs pour des séquences de traitements d'un flux de données (définis à la suite comme sessions). Comme les opérations de protection en confidentialité et d'atténuation de contamination de flus s'appliquent aux enclaves, nous réalisons la transformation suivante.\\
+\\
+{\bf Sessions :} Pour une chaîne $s$ et une enclave $e$, soit $N_s^e$ l'ensemble des nœuds de $s$ exécutés dans $e$.
+Une \emph{session} $\sigma$ est une composante connexe du sous-graphe de $s$ induit par $N_s^e$.
+Si $s$ quitte $e$ puis y revient, cela donne deux sessions distinctes.
+$\mathrm{Entry}(\sigma)$ désigne les nœuds de $\sigma$ dont un prédécesseur est hors de $\sigma$
+(ou le nœud \textbf{Creation}), $\mathrm{Exit}(\sigma)$ ceux dont un successeur est hors de $\sigma$
+(ou sans successeur).\\
+\\
+ La première action à mener est de fusioner les différentes fonctions d'un segment de chaîne fonctionnelle s'exécutant sur un même composant en une seule fonction de type $write$ si une seule fonction est de type $write$, sinon $read$ ou $storage$ ou $transit$. 
+ Pour la fonction $write$, la fonction associée est la composition des fonctions de la session.
+ \\
+ \\
+\underline{{\bf R\`egles d'inf\'erence}}\\
+\\
+ Un calcul de la valeur $aic$ pour chaque fonction et chaque état doit être réalisé au préalable. au préalable $aic=\mathit{true}$  signifie que les fonctions du composant pour ce flux ne modifient la donnée que selon le comportement déterministe attendu et qu'il y a une possibilité d'instrumentation en contrôle d'intégrité en amont et en aval de cette portion de flux, correspondant à une application d'atténuation de contamination inter flux des cas 3.a et 3.b de la Figure 7. \\
+ Les règles d'inférences suivantes sont ensuite appliquées.
+Chaque r\`egle a la forme:
+\[
+\dfrac{\text{Axiome sur }E \vdash\ sfc\text{ : r\'eception d'information}}
+      {\text{Impact sur }\Eef\ \vdash\ \text{Impact sur }f}
+\]
+o\`u $\Eef$ est le besoin de protection effectif de l'enclave $E$ ; $\lv{f}$ est le niveau de
+la donn\'ee re\c{c}ue par $f$ ; la valeur apr\`es le deux-points est le niveau de la donn\'ee
+en sortie de $f$. La valeur $\mathit{true}$ signifie que la donn\'ee sort avec le niveau re\c{c}u
+($\mathit{true}\equiv\lv{f}:\lv{f}$).
+
+\infrule{E\vdash \mathit{true}}{\Eef:\emptyset\vdash \mathit{true}}{R\ init}
+
+\infrule{E \vdash f\ \AnyType,\ aic=\mathit{false}}
+        {\Eef:\Eef\oplus\lv{f}\ \vdash\ \lv{f}:
+        \begin{cases}
+\Eef & \text{si } c\_level = \perp,\\
+c\_level & \text{sinon.}
+\end{cases}}{R1}
+
+\infrule{E \vdash f\ \Read,\ aic=\mathit{true}}
+        {\Eef:\Eef\oplus\lv{f}\ \vdash\ \lv{f}:\mathit{true}}{R2}
+\\
+
+Pour les noeuds de transit, il s'agit de savoir si la donnée transférée peut être chiffrée, ce qui a un impact sur les protections à garantir en contamination et protection à l'accès d'enclaves (cas 2 de la Figure 7).
+Le parcours des chemins permet d'identifier les portions de chemins chiffrées ou signées. Le résultat est mémorisé dans une variable qui indique soit une action à réaliser en entrée (par exemple un déchiffrement) ou sortie d'enclave (par exemple un chiffrement) ou un état particulier de la donnée (donnée chiffrée).  
+
+Règle R3 fausse :
+\infrule{E, Crypt(e)=\mathit{True} \vdash f\,\Transit,\ Action=\ciphered}
+        {\vdash  \lv{f}:\emptyset}{R3}
+
+
+\infrule{E \vdash f\,\Transit,\ Action\neq\ciphered}
+        {\Eef:\Eef\oplus\lv{f}\ \vdash\ \mathit{true}}{R4}
+\\
+
+\underline{{\bf Critères de conformité}}\\
+Apr\`es application des r\`egles \`a toutes les cha\^ines de $S$, le $\Eef$ final de chaque enclave $e$
+est compar\'e \`a son niveau de protection $\lv{e}$. 
+\[
+ \lv{E_{ef}} \not\leq\lv{e} \Rightarrow \text{violation} 
+\]
+
+
+
+ 
+\bibliography{JSSbibfile}
+
+
+
+\end{document}
+
+
+
+

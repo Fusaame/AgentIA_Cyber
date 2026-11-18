@@ -1,0 +1,142 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+
+\title{inference_rules}
+\author{Ryan Cabral}
+\date{November 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{Modèle pour l'analyse de confidentialité}
+
+{\bf Niveaux de confidentialité :}
+Soit $C=\{C_1,\dots,C_n,\emptyset\}$ l'ensemble des niveaux de confidentialité.
+$(C,>)$ est un treillis à ordre partiel tel que $\forall C_i\neq\emptyset,\ C_i>\emptyset$.
+L'opérateur $\oplus$ désigne la borne supérieure de deux niveaux.
+
+{\bf Enclaves :}
+Nous restreignons l'analyse à la politique de protection d'enclave appelée $\mathit{max}$ : toute donnée sortant de l'enclave reçoit le niveau maximal des informations de l'enclave susceptibles de l'affecter.
+Soit $E_c$ l'ensemble des triplets $(e_i,c_j)\in\{e_1,\dots,e_m\}\times C$, où $\{e_1,\dots,e_m\}$ sont des identifiants d'enclaves. Pour une enclave $e$, son niveau de protection est noté $\underline{e}$.
+
+Pour une enclave $e_i$, $Crypt(e_i)=\mathit{True}$ si $e_i$ offre les services cryptographiques : calcul et vérification de signature, chiffrement et déchiffrement.
+Nous supposons que toute enclave offrant un de ces services les offre tous. Cette hypothèse regroupe les capacités $Sign$ et $Ciph$.
+
+Nous complétons ces capacités d'enclaves à une capacité d'exécution de fonctions du flux de données pour une enclave $e_i$, $F_{e_i}: \{f_{ei}id_1,\dots,f_{ei}id_l\}$, ainsi qu'une capacité d'exécution de contrôle d'accès des données des flux et d'effacement de contexte :
+- $ManageAccessAndRelease(e)=\mathit{True}$ : l'enclave $e$ offre un contrôle d'accès exclusif ;
+- $Clean(e)=\mathit{True}$ : l'enclave $e$ offre l'effacement de son contexte, avec signalisation de sa fin.
+
+{\bf Fonctions :}
+$F_{type}=\{\textbf{Creation},\ \textbf{in read},\ \textbf{in write},\ \textbf{in storage},\ \textbf{in transit}\}$.
+
+Une fonction est un quadruplet $(f_{id},E_{cid},f_{type},c\_level)$ :
+\[
+F:\{fid_1,\dots,fid_p\}\times E_c \times F_{type}\times C \cup \perp.
+\]
+$C \cup \perp$ affectant soit une valeur déterminée de niveau de confidentialité à la donnée produite (inférieure ou égale à la valeur de confidentialité reçue), soit la valeur de niveau de confidentialité de la donnée d'entrée ($\perp$). Une fonction de type {\bf Creation} ne peut pas avoir une valeur de $c\_level$ égale à $\perp$.
+
+{\bf Chaînes fonctionnelles et système :}
+Une \emph{chaîne fonctionnelle annotée} $sfc$ est un graphe orienté dont les nœuds sont des fonctions de $F$. Ce graphe possède un unique nœud de type \textbf{Creation}, depuis lequel tous les autres nœuds sont accessibles.
+Un \emph{système} à sécuriser est un ensemble $S=\{sfc_1,\dots,sfc_n\}$.
+
+===CHUNK===
+
+\subsubsection{Protections des données en confidentialité}
+Les protections en confidentialité, chiffrement ou contrôle d'accès, se font au niveau composant, avec des limitations de mise en œuvre de mécanismes selon le type d'accès des fonctions à la donnée.
+La protection en confidentialité se fait de trois manières (Figure 1 / Figure 6) :
+1. Par protection des enclaves contre la compromission (le niveau de protection de l'enclave $\underline{e}$ est supérieur ou égal au niveau de la donnée).
+2. Par suppression de la confidentialité des informations comme résultat d'un traitement ($c\_level = \emptyset$).
+3. Par protection par chiffrement ($\text{Ciph}(\text{data})$ avant traversée d'une enclave de transit non fiable et $\text{Deciph}(\text{data})$ en entrée de l'enclave destinataire).
+
+\subsubsection{Modélisation de la protection contre la contamination inter-flux (Multi-flows)}
+Un besoin de protection des contaminations inter-flux est nécessaire lorsque deux flux de données partagent une même enclave, une même localité de traitements de calculs et de mémoires. Quatre situations de gestion d'une possible contamination inter-flux existent (Figure 2 / Figure 7) :
+- Cas 1 : Le risque de contamination est acté et la suite des flux doit prendre en compte un flux de niveau de confidentialité égal à la borne supérieure ($\oplus$) des confidentialités des flux traversant le composant.
+- Cas 2 : Chiffrement du flux dans le cas de non-besoin d'accès à la donnée en clair pour éviter la contamination vers les autres flux de données.
+- Cas 3.a et 3.b : Contrôle d'intégrité de la donnée ($\text{Sign}$ / $\text{IntegrityCheck}$) pour vérifier qu'elle n'a pas été contaminée par un autre flux.
+- Cas 4 : Protection contre la contamination inter-flux par contrôle d'accès exclusif des flux au composant ($ManageAccessAndRelease$) et nettoyage de contexte ($Clean$).
+
+===CHUNK===
+
+\subsubsection{Processus d'analyse et transformation en Sessions}
+L'analyse en confidentialité consiste à étudier des conceptions décrites sous le formalisme d'ensemble de chaînes fonctionnelles annotées. Cette analyse itère sur ces chaînes fonctionnelles jusqu'à arriver à une situation stable. S'il existe une situation pour laquelle un flux d'un niveau de confidentialité à protéger traverse un composant dont le niveau de protection à l'accès n'est pas suffisant, la conception initiale proposée ne satisfait pas l'exigence de sécurité.
+
+{\bf Sessions :}
+Comme les opérations de protection en confidentialité et d'atténuation de contamination de flux s'appliquent aux enclaves, nous réalisons une transformation préalable en sessions.
+Pour une chaîne $s$ et une enclave $e$, soit $N_s^e$ l'ensemble des nœuds de $s$ exécutés dans $e$.
+Une \emph{session} $\sigma$ est une composante connexe du sous-graphe de $s$ induit par $N_s^e$. Si $s$ quitte $e$ puis y revient, cela donne deux sessions distinctes.
+$\mathrm{Entry}(\sigma)$ désigne les nœuds de $\sigma$ dont un prédécesseur est hors de $\sigma$ (ou le nœud \textbf{Creation}), $\mathrm{Exit}(\sigma)$ ceux dont un successeur est hors de $\sigma$ (ou sans successeur).
+
+{\bf Fusion des fonctions d'une session :}
+La première action à mener est de fusionner les différentes fonctions d'un segment de chaîne fonctionnelle s'exécutant sur un même composant en une seule fonction de type $write$ si au moins une fonction est de type $write$, sinon $read$, $storage$ ou $transit$. Pour la fonction $write$, la fonction associée est la composition des fonctions de la session.
+
+===CHUNK===
+
+\subsubsection{Règles d'inférence générales (R init, R1, R2)}
+Un calcul de la valeur $aic$ pour chaque fonction et chaque état doit être réalisé au préalable. $aic=\mathit{true}$ signifie que les fonctions du composant pour ce flux ne modifient la donnée que selon le comportement déterministe attendu et qu'il y a une possibilité d'instrumentation en contrôle d'intégrité en amont et en aval de cette portion de flux (atténuation de contamination inter-flux des cas 3.a et 3.b).
+
+Chaque règle d'inférence a la forme :
+\[
+\dfrac{\text{Axiome sur } E \vdash sfc \text{ : réception d'information}}
+      {\text{Impact sur } \underline{E_{ef}} \vdash \text{Impact sur } f}
+\]
+où $\underline{E_{ef}}$ est le besoin de protection effectif de l'enclave $E$ ; $\underline{f}$ est le niveau de la donnée reçue par $f$ ; la valeur après le deux-points est le niveau de la donnée en sortie de $f$. La valeur $\mathit{true}$ signifie que la donnée sort avec le niveau reçu ($\mathit{true}\equiv\underline{f}:\underline{f}$).
+
+{\bf Règle d'initialisation (R init) :}
+\[
+\dfrac{E \vdash \mathit{true}}{\underline{E_{ef}}:\emptyset \vdash \mathit{true}} \quad (\mathrm{R\ init})
+\]
+
+{\bf Règle générale sans contrôle d'intégrité (R1) :}
+Si l'enclave $E$ exécute une fonction $f$ de type quelconque ($\mathit{AnyType}$) avec $aic=\mathit{false}$, alors le besoin effectif de l'enclave devient $\underline{E_{ef}} \oplus \underline{f}$ et la donnée sort avec le niveau $\underline{E_{ef}}$ si $c\_level = \perp$, ou $c\_level$ sinon :
+\[
+\dfrac{E \vdash f\ \mathit{AnyType},\ aic=\mathit{false}}
+      {\underline{E_{ef}}:\underline{E_{ef}}\oplus\underline{f}\ \vdash\ \underline{f}:
+      \begin{cases}
+      \underline{E_{ef}} & \text{si } c\_level = \perp,\\
+      c\_level & \text{sinon.}
+      \end{cases}} \quad (\mathrm{R1})
+\]
+
+{\bf Règle de lecture déterministe avec contrôle d'intégrité (R2) :}
+Si l'enclave $E$ exécute une fonction $f$ de type $\mathit{Read}$ avec $aic=\mathit{true}$, alors le besoin effectif de l'enclave devient $\underline{E_{ef}} \oplus \underline{f}$ et la donnée sort avec son niveau d'entrée ($\mathit{true}$) :
+\[
+\dfrac{E \vdash f\ \mathit{Read},\ aic=\mathit{true}}
+      {\underline{E_{ef}}:\underline{E_{ef}}\oplus\underline{f}\ \vdash\ \underline{f}:\mathit{true}} \quad (\mathrm{R2})
+\]
+
+===CHUNK===
+
+\subsubsection{Règles de transit et de chiffrement (R3, R4)}
+Pour les nœuds de transit, il s'agit de savoir si la donnée transférée peut être chiffrée, ce qui a un impact sur les protections à garantir en contamination et protection à l'accès d'enclaves (cas 2).
+Le parcours des chemins permet d'identifier les portions de chemins chiffrées ou signées. Le résultat est mémorisé dans une variable qui indique soit une action à réaliser en entrée (par exemple un déchiffrement) ou en sortie d'enclave (par exemple un chiffrement), soit un état particulier de la donnée (donnée chiffrée).
+
+{\bf Règle de transit chiffré (R3) :}
+Si l'enclave $E$ dispose des capacités cryptographiques ($Crypt(e)=\mathit{True}$) et traite une fonction $f$ de type $\mathit{Transit}$ sur une donnée chiffrée ($Action=\mathit{ciphered}$), alors le besoin effectif de l'enclave n'est pas augmenté et la donnée en transit a un niveau effectif vide ($\emptyset$) :
+\[
+\dfrac{E,\ Crypt(e)=\mathit{True} \vdash f\ \mathit{Transit},\ Action=\mathit{ciphered}}
+      {\vdash \underline{f}:\emptyset} \quad (\mathrm{R3})
+\]
+
+{\bf Règle de transit en clair (R4) :}
+Si l'enclave $E$ traite une fonction $f$ de type $\mathit{Transit}$ et que la donnée n'est pas chiffrée ($Action \neq \mathit{ciphered}$), alors le besoin effectif de l'enclave augmente avec le niveau de la donnée ($\underline{E_{ef}}\oplus\underline{f}$) et la donnée conserve son niveau :
+\[
+\dfrac{E \vdash f\ \mathit{Transit},\ Action\neq\mathit{ciphered}}
+      {\underline{E_{ef}}:\underline{E_{ef}}\oplus\underline{f}\ \vdash\ \mathit{true}} \quad (\mathrm{R4})
+\]
+
+===CHUNK===
+
+\subsubsection{Critères de conformité}
+Après application des règles d'inférence à toutes les chaînes fonctionnelles de $S$, le besoin de protection effectif final $\underline{E_{ef}}$ de chaque enclave $e$ est comparé à son niveau de protection intrinsèque $\underline{e}$.
+Si le besoin effectif n'est pas inférieur ou égal au niveau de protection de l'enclave, il y a une violation de confidentialité :
+\[
+\underline{E_{ef}} \not\leq \underline{e} \Rightarrow \text{violation}
+\]
+
+
+\end{document}
+
+
