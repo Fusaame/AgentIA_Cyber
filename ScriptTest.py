@@ -13,6 +13,7 @@ client = chromadb.PersistentClient(path="./chroma_db")
 collection = client.get_collection("latex_inference_rules")
 #collection = client.get_collection("inferences_rules")
 
+################# EN LATEX : LE SCH2MA N'EST PAS BON #################
 question_modele = r"""Avant d'appliquer les règles d'inférence (R init à R4), vérifie si le modèle de système suivant est syntaxiquement valide et correctement formé selon les définitions structurelles du modèle (niveaux de confidentialité, enclaves, fonctions et chaînes fonctionnelles sfc). Liste toutes les anomalies structurelles s'il y en a :
 
 \begin{tikzpicture}
@@ -32,7 +33,30 @@ question_modele = r"""Avant d'appliquer les règles d'inférence (R init à R4),
 \end{tikzpicture}
 """
 
+################# EN LATEX : LE SCH2MA EST BON #################
+question_valide = r"""Réalise l'audit complet (Étape 1 puis Étape 2) du modèle de système suivant. Détermine s'il est structurellement valide et s'il respecte toutes les règles d'inférence et le critère final de conformité :
 
+\begin{tikzpicture}
+  % Définition des enclaves
+  \node[draw] (e1) {Enclave E1 : niveau Secret, Crypt=True};
+  \node[draw, right=of e1] (e2) {Enclave E2 : niveau \emptyset, Crypt=True};
+  \node[draw, right=of e2] (e3) {Enclave E3 : niveau Secret, Crypt=True};
+
+  % Chaîne fonctionnelle sfc1
+  \node[draw] (f1) at (0,0) {(f1, (E1, Secret), Creation, c_level=Secret, aic=false)};
+  \node[draw] (f2) at (4,0) {(f2, (E2, \emptyset), Transit, c_level=\perp, Action=ciphered)};
+  \node[draw] (f3) at (8,0) {(f3, (E3, Secret), Read, c_level=\perp, aic=true)};
+  \node[draw] (f4) at (8,-2) {(f4, (E3, Secret), Write, c_level=\perp, aic=false)};
+
+  % Flux (arêtes du graphe)
+  \draw[->] (f1) -- (f2);
+  \draw[->] (f2) -- (f3);
+  \draw[->] (f3) -- (f4);
+\end{tikzpicture}
+"""
+
+
+################# EN PDF #################
 question_pdf = r"""Est-ce que ma structure est conforme à la règle R1 et aux règles de confidentialité ?
 
     \begin{tikzpicture}[node distance=2.5cm, auto]
@@ -69,14 +93,14 @@ question_pdf = r"""Est-ce que ma structure est conforme à la règle R1 et aux
 # c. Concatène les documents récupérés dans une variable `contexte`
 # d. Envoie le tout à ollama.generate(model="llama3.1", prompt=...)
 
-# 4. Retrieval: Recup des 3 chunks les plus proches
-vecteur_q = get_embedding(question_modele, is_query=True)
+# Retrieval: Recup des 3 chunks les plus proches
+vecteur_q = get_embedding(question_valide, is_query=True)
 resultat = collection.query(query_embeddings=[vecteur_q], n_results=3)
 
 # Assemblage du contexte
 contexte = "\n\n".join(resultat["documents"][0])
 
-# 5. Generation: Prompt structure pour Llama 3.1
+# Generation: Prompt de depart
 prompt = f"""Tu es un expert en cybersécurité. Réponds à la question posée en t'appuyant STRICTEMENT sur le contexte fourni ci-dessous. Si l'information n'est pas présente dans le texte, indique-le clairement.
 Il faudra deja que tu regardes si ce que j'envoie respecte le modèle de base avant les regles. Explique moi en quoi il respecte ou ne respecte pas le modele de base.
 Si une règle n'est pas respectée alors le schéma n'est pas conforme, explique moi donc pourquoi et comment la corriger. Si elle est respectée, explique moi pourquoi.
@@ -88,6 +112,7 @@ QUESTION :
 
 """
 
+# Prompt avancé pour l'audit complet
 prompt2 = rf"""Tu es un auditeur formel en cybersécurité. Réponds à la question posée en t'appuyant STRICTEMENT sur le contexte fourni ci-dessous. Si une information n'est pas présente dans le texte, indique-le clairement.
 
 Tu dois OBLIGATOIREMENT procéder en deux étapes séquentielles :
@@ -107,7 +132,7 @@ CONTEXTE :
 {contexte}
 
 QUESTION :
-{question_pdf}
+{question_valide}
 """
 
 
@@ -116,13 +141,3 @@ response = ollama.generate(model="llama3.1", prompt=prompt2)
 
 print("\n--- REPONSE DU RAG ---")
 print(response["response"])
-
-
-################################# CONCLUSION test 1 avec un pdf sur un schéma correct #################################
-"""
-L'expérimentation menée sur l'ingestion brute du document ING4_rules.pdf démontre les limites d'une approche vectorielle appliquée directement à des fichiers PDF. 
-Bien que le pipeline RAG aboutisse à un verdict final correct sur le cas testé, l'analyse détaillée du raisonnement met en évidence trois biais critiques :
-    - Dégradation sémantique à l'extraction : Le parseur PDF aplatit les formules mathématiques et les règles d'inférence (R init à R4), supprimant des opérateurs logiques essentiels (notamment le critère de violation entre $E_{ef}$ et $e$) et altérant la pertinence des vecteurs générés.
-    - Bruit syntaxique lors de la recherche (retrieval) : L'injection brute de code graphique TikZ dans la requête dilue l'information utile, empêchant le modèle d'embedding (nomic-embed-text) de remonter systématiquement les règles pertinentes dans les premiers résultats.
-    - Hallucination compensatoire du LLM : Faute de récupérer un contexte formel complet, llama3.1 s'appuie sur les commentaires présents dans la requête ou invente des justifications plausibles plutôt que d'appliquer rigoureusement les règles du modèle.
-"""
