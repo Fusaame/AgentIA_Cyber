@@ -11,6 +11,13 @@ def get_embedding(texte: str, is_query: bool = False) -> list[float]:
   )
   return response["embedding"]
 
+def get_embeddingBGE(texte: str, is_query: bool = False) -> list[float]:
+  response = ollama.embeddings(
+      model="bge-m3",
+      prompt=texte,
+  )
+  return response["embedding"]
+
 """
 # 1. Extraction brute du PDF
 reader = PdfReader("./docs/inference_rules.pdf")
@@ -44,7 +51,7 @@ chunks = [
 # 3. Stockage dans une collection dédiée au test PDF
 client = chromadb.PersistentClient(path="./chroma_db")
 collection = client.get_or_create_collection(
-    name="latex_inference_rules", metadata={"hnsw:space": "cosine"}
+    name="latex_inference_rules_final", metadata={"hnsw:space": "cosine"}
 )
 
 vecteurs = [get_embedding(c) for c in chunks]

@@ -271,6 +271,21 @@ est compar\'e \`a son niveau de protection $\lv{e}$.
 \]
 
 
+\section*{Exemples de référence pour l'audit}
+
+\subsection*{Cas 1 : Détection d'anomalies structurelles (Étape 1)}
+\begin{itemize}
+  \item \textbf{Multiples créations :} Si une chaîne contient deux nœuds de type \texttt{Creation} (ex: $f_1$ et $f_2$), c'est une anomalie structurelle car il doit y avoir strictement 1 seul nœud \texttt{Creation}.
+  \item \textbf{Niveau de création nul :} Si le nœud \texttt{Creation} a $c\_level = \perp$, c'est une anomalie structurelle.
+  \item \textbf{Nœud isolé :} Si un nœud $f_k$ (ex: $f_4$) n'apparaît à droite d'aucune flèche \texttt{\textbackslash draw[->]} (aucun flux entrant depuis \texttt{Creation}), il est inaccessible : c'est une anomalie structurelle.
+  \item \textbf{Élévation illégale :} Selon la hiérarchie $\perp < \emptyset < C1 < C2 < Secret$, si un nœud a un $c\_level$ supérieur au niveau reçu (ex: $C2$ après $C1$), c'est une anomalie structurelle.
+\end{itemize}
+
+\subsection*{Cas 2 : Application des règles de transit (Étape 2)}
+\begin{itemize}
+  \item \textbf{Transit chiffré (R3) :} Si $f_2$ est de type \texttt{Transit} avec $Action=ciphered$ dans une enclave $E_2$ ayant $Crypt=True$, alors $\underline{f_2} = \emptyset$ et le besoin effectif $\underline{E_{ef}}(E_2)$ n'augmente pas.
+  \item \textbf{Transit en clair (R4) :} Si $f_2$ est de type \texttt{Transit} avec $Action=clear$ (ou $Action \neq ciphered$), la donnée circule en clair : $\underline{E_{ef}}(E_2)$ devient égal au niveau de confidentialité de la donnée reçue (ex: $Secret$). Si le niveau intrinsèque de $E_2$ est $\emptyset$, alors $Secret \not\leq \emptyset$, ce qui constitue une \textbf{violation de confidentialité sur $E_2$}.
+\end{itemize}
 
  
 \bibliography{JSSbibfile}
