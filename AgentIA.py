@@ -15,7 +15,7 @@ def get_embedding(texte: str, is_query: bool = False) -> list[float]:
 
 # Connexion a la base de donnees ChromaDB et recuperation de la collection "latex_inference_rules"
 client = chromadb.PersistentClient(path="./chroma_db")
-collection = client.get_collection("latex_inference_rules_final")
+collection = client.get_collection("inference_rules")
 
 
 print(
@@ -59,43 +59,40 @@ while True:
   )
 
   # Prompt avancé pour l'audit complet
-  prompt = rf"""Tu es un auditeur formel en cybersécurité. Réponds à la question posée en t'appuyant STRICTEMENT sur le contexte fourni ci-dessous. Si une information n'est pas présente dans le texte, indique-le clairement.
+  prompt = rf"""Tu es un auditeur formel en cybersécurité. Vérifie si le modèle TikZ fourni est valide et conforme en t'appuyant STRICTEMENT sur les définitions et règles du contexte ci-dessous. Si une information est absente du contexte, indique-le clairement.
 
-Ton audit répond à deux questions fondamentales et séquentielles :
-1. Le schéma respecte-t-il le modèle imposé ? (Si non, proposer une solution).
-2. Le schéma respecte-t-il les règles d'inférence ? (Si non, proposer une solution).
+Ton audit répond séquentiellement à deux questions fondamentales :
+1. Le schéma respecte-t-il le modèle structurel imposé ? (Sinon, proposer une correction).
+2. Le schéma respecte-t-il les règles d'inférence en confidentialité ? (Sinon, proposer une correction).
 
-Échelle mathématique universelle des niveaux de confidentialité (pour toute comparaison d'ordre) :
-- Associe un rang numérique à chaque niveau : \emptyset = 0, C_k = k (ex: C_1 = 1, C_2 = 2...), Secret = \infty.
-- Le symbole \perp désigne l'héritage du niveau de la donnée reçue en entrée.
-
-Procède OBLIGATOIREMENT en suivant ces étapes dans l'ordre :
+Procède OBLIGATOIREMENT en 3 étapes dans l'ordre :
 
 ÉTAPE 1 : Validation structurelle (Respect du modèle imposé)
-Extrais littéralement les éléments du code TikZ et vérifie les axiomes structurels du contexte :
-1. Unicité de la source : chaque chaîne fonctionnelle (sfc) doit posséder STRICTEMENT un seul nœud de type Creation.
-2. Initialisation valide : le nœud Creation ne peut pas avoir c_level = \perp.
-3. Accessibilité : tous les nœuds de la chaîne doivent être accessibles depuis le nœud Creation par un chemin orienté de flèches \draw[->] (aucun nœud isolé).
-4. Monotonie des niveaux : pour tout nœud hors Creation, son c_level de sortie doit être égal à \perp ou de rang inférieur ou égal au niveau de la donnée reçue (aucune élévation de confidentialité).
+1. Extraction littérale obligatoire (recopie mot pour mot chaque élément du code TikZ avant toute analyse) :
+   - Nœuds de la chaîne : liste chaque nœud avec son identifiant et son 3ème paramètre exact (f_type) et 4ème paramètre exact (c_level).
+   - Flèches : liste uniquement les arêtes \draw[->] présentes dans le code.
+2. Vérification des 4 contraintes structurelles sur cette liste extraite :
+   - Unicité de la source : compte combien de nœuds ont exactement le 3ème paramètre égal à "Creation" (il doit y en avoir STRICTEMENT 1).
+   - Initialisation valide : vérifie que le 4ème paramètre (c_level) de ce nœud Creation est différent de \perp.
+   - Accessibilité : vérifie que chaque nœud de la liste est atteignable depuis le nœud Creation en suivant les flèches \draw[->] extraites.
+  - Monotonie des niveaux : pour tout nœud v recevant une flèche (u) -- (v) :
+  * Si c_level(v) == \perp : la monotonie est AUTOMATIQUEMENT RESPECTÉE (héritage direct, aucune comparaison de rang à faire).
+  * Sinon (c_level(v) != \perp) : affiche explicitement A = rang(c_level(v)) et B = rang(sortie de u), puis conclut : [VALIDE car A <= B | ANOMALIE DE MONOTONIE car A > B] (rappel : \emptyset=0 < C_1=1 < ... < Secret=999).
 
-- Si au moins une anomalie structurelle est détectée : déclare le modèle NON VALIDE, liste chaque anomalie sans passer à l'ÉTAPE 2, et passe directement à l'ÉTAPE 3.
+- Si au moins une contrainte échoue : déclare le modèle NON VALIDE, liste les anomalies et passe directement à l'ÉTAPE 3 (sans exécuter l'ÉTAPE 2).
 - Sinon : déclare le modèle VALIDE et passe à l'ÉTAPE 2.
 
-ÉTAPE 2 : Analyse de confidentialité (Respect des règles d'inférence R init à R4)
+ÉTAPE 2 : Analyse de confidentialité (Règles d'inférence R init, R1, R2, R4)
 Uniquement si l'ÉTAPE 1 est validée :
-1. Initialisation (R init) : initialise \underline{{E_{{ef}}}} = \emptyset (rang 0) pour chaque enclave du système.
-2. Propagation le long des flèches \draw[->] :
-   - Le nœud Creation produit une donnée de niveau égal à son c_level et met à jour \underline{{E_{{ef}}}} de son enclave à ce niveau.
-   - À chaque flèche (u) -- (v), le nœud v reçoit en entrée (\underline{{v}}) le niveau de sortie du nœud u.
-   - Si v est de type Transit avec Action=ciphered et Crypt=True (R3) : \underline{{E_{{ef}}}} de son enclave n'augmente pas, et la donnée chiffrée transite vers le nœud suivant.
-   - Pour tout autre nœud (Read, Write, Storage, ou Transit avec Action!=ciphered via R1/R2/R4) : le besoin effectif de son enclave devient \underline{{E_{{ef}}}} = \underline{{E_{{ef}}}} \oplus \underline{{v}} (le maximum entre son besoin actuel et le niveau reçu \underline{{v}}). La donnée en sortie de v vaut \underline{{v}} si c_level = \perp, ou c_level sinon.
-3. Critère de conformité (\underline{{E_{{ef}}}} \leq \underline{{e}}) : pour chaque enclave, compare le rang de son besoin effectif final \underline{{E_{{ef}}}} avec le rang de son niveau de protection intrinsèque \underline{{e}} :
-   - Si rang(\underline{{E_{{ef}}}}) > rang(\underline{{e}}) : déclare explicitement une VIOLATION DE CONFIDENTIALITÉ sur cette enclave.
-   - Si rang(\underline{{E_{{ef}}}}) <= rang(\underline{{e}}) : déclare l'enclave CONFORME.
+1. Initialisation (R init) : initialise \underline{{E_{{ef}}}} = \emptyset (rang = 0) pour chaque enclave du système.
+2. Propagation nœud par nœud le long des flèches \draw[->] en appliquant les règles du contexte (\emptyset = 0, C_k = k, Secret = 999, et \perp = héritage du niveau reçu ; un nœud Creation applique R1 avec son c_level) :
+   - [Nœud (Enclave)] -> [Règle] -> [Donnée sortie (rang)] -> [\underline{{E_{{ef}}}} de l'enclave (rang)]
+3. Bilan de conformité (\underline{{E_{{ef}}}} \leq \underline{{e}}) : pour CHAQUE enclave, compare les deux entiers X et Y avant de conclure :
+   - Enclave [nom] : \underline{{E_{{ef}}}} = [niveau] (X = [rang]) vs \underline{{e}} = [niveau] (Y = [rang]) -> [CONFORME car X <= Y | VIOLATION DE CONFIDENTIALITÉ car X > Y]
 
 ÉTAPE 3 : Remédiation (Uniquement si le modèle est NON VALIDE ou présente une VIOLATION)
-- Liste numérotée des corrections génériques à apporter pour résoudre chaque anomalie structurelle ou violation de confidentialité détectée.
-- Fournis obligatoirement le bloc complet du code LaTeX/TikZ corrigé (\begin{{tikzpicture}} ... \end{{tikzpicture}}) prêt à l'emploi, en commentant (%) chaque ligne modifiée.
+- Liste numérotée des corrections génériques à apporter pour chaque anomalie ou violation détectée.
+- Bloc complet du code LaTeX/TikZ corrigé (\begin{{tikzpicture}} ... \end{{tikzpicture}}) prêt à l'emploi, avec un commentaire (%) sur chaque ligne modifiée.
 
 CONTEXTE :
 {contexte}

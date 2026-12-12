@@ -51,7 +51,7 @@ chunks = [
 # 3. Stockage dans une collection dédiée au test PDF
 client = chromadb.PersistentClient(path="./chroma_db")
 collection = client.get_or_create_collection(
-    name="latex_inference_rules_final", metadata={"hnsw:space": "cosine"}
+    name="inference_rules", metadata={"hnsw:space": "cosine"}
 )
 
 vecteurs = [get_embedding(c) for c in chunks]
