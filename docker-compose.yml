@@ -1,0 +1,38 @@
+services:
+  ollama_container:
+    image: ollama/ollama:latest
+    container_name: ollama_container
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+  
+  ollama_init:
+    image: ollama/ollama:latest
+    container_name: ollama_init
+    depends_on:
+      - ollama_container
+    environment:
+      - OLLAMA_HOST=http://ollama_container:11434
+    entrypoint: 
+      - /bin/sh
+      # L'option -c (command) vuet dire "Ne cherche pas un fichier de script à ouvrir et n'attends pas que quelqu'un tape au clavier : exécute directement la chaîne de caractères qui suit (ici notre command:) comme une commande shell."
+      - -c
+    command: 
+      - sleep 5 && echo "Telechargement des modèles Ollama .... " && ollama pull llama3.1 && ollama pull nomic-embed-text && echo "Modèles prêts !"
+    restart: "no"
+
+  agent_cyber:
+    build: .
+    container_name: agent_cyber
+    depends_on:
+      - ollama_container
+    environment:
+      - OLLAMA_HOST=http://ollama_container:11434
+    volumes:
+      - ./chroma_db:/app/chroma_db
+    stdin_open: true
+    tty: true
+
+volumes:
+  ollama_data: null
