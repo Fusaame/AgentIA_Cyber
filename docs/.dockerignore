@@ -1,0 +1,9 @@
+cat << 'EOF' > .dockerignore
+helpers.py
+collection.py
+ScriptTest.py
+.git
+__pycache__
+*.pyc
+.DS_Store
+EOF
